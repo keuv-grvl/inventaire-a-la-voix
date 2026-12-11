@@ -220,8 +220,8 @@
 
     #mic {
       flex: none;
-      width: 68px;
-      height: 68px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
       border: 0;
       background: var(--tape);
@@ -267,6 +267,14 @@
       background: var(--ink)
     }
 
+    .sync {
+      font-size: 13px;
+      color: var(--mute);
+      border: 0;
+      background: none;
+      padding: 6px 0
+    }
+
     .empty {
       margin: 30px 16px;
       color: var(--mute);
@@ -279,6 +287,7 @@
   <header>
     <h1>Inventaire déménagement</h1><span id="count"></span>
   </header>
+  <div style="padding:0 16px"><button class="sync" id="sync" type="button">⏳ synchronisation…</button></div>
   <div class="rooms" id="rooms"></div>
   <div class="opts">
     <span>Prix :</span>
@@ -288,10 +297,10 @@
   <div id="live"></div>
   <div id="list"></div>
   <footer>
-    <button id="mic" aria-label="Dicter">🎤</button>
     <input id="txt" placeholder="ou tapez : lampe, 25 euros">
     <button class="go" id="addBtn">Ajouter</button>
     <button class="exp" id="exp">CSV</button>
+    <button id="mic" aria-label="Dicter">🎤</button>
   </footer>
 
   <script>
@@ -299,7 +308,8 @@
     const KEY = "inventaire-demenagement-v1";
     let S = { rooms: ["Salon", "Cuisine", "Chambre", "Salle de bain", "Bureau", "Entrée", "Cave"], items: [], cur: "Salon", ptype: "estimé", dest: "(identique)" };
     try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.items) S = d } catch (e) { }
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
+    const save = () => { S.updated = Date.now(); store(); push() };
     const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -403,7 +413,43 @@
       a.download = "inventaire-" + new Date().toISOString().slice(0, 10) + ".csv";
       document.body.appendChild(a); a.click(); a.remove();
     };
+    /* Synchronisation avec le serveur (Vercel + Redis) */
+    const PW_KEY = "inventaire-mdp";
+    let pw = "", noSync = false, timer = null;
+    try { pw = localStorage.getItem(PW_KEY) || "" } catch (e) { }
+    const setSync = t => { $("#sync").textContent = t };
+    async function api(method, body) {
+      const r = await fetch("/api/inventory", { method, headers: { "Content-Type": "application/json", "x-password": pw }, body: body ? JSON.stringify(body) : undefined });
+      if (r.status === 401) throw new Error("auth");
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }
+    function fail(e) {
+      if (e.message === "auth") { noSync = true; pw = ""; try { localStorage.removeItem(PW_KEY) } catch (x) { } setSync("🔒 mot de passe incorrect : toucher pour le saisir") }
+      else setSync("⚠ hors ligne : sera synchronisé plus tard");
+    }
+    function push() {
+      if (noSync || !pw) return;
+      clearTimeout(timer); setSync("⏳ synchronisation…");
+      timer = setTimeout(async () => { try { await api("PUT", S); setSync("☁ synchronisé") } catch (e) { fail(e) } }, 800);
+    }
+    async function pull() {
+      if (noSync) return;
+      if (!pw) { const p = prompt("Mot de passe de l'inventaire ?"); if (!p) { noSync = true; setSync("📵 local seulement : toucher pour activer la synchro"); return } pw = p }
+      try {
+        const d = await api("GET");
+        const remote = (d && d.updated) || 0, local = S.updated || 0;
+        if (d && d.items && remote > local) { S = d; store(); render() }
+        else if (S.items.length && local > remote) { await api("PUT", S) }
+        try { localStorage.setItem(PW_KEY, pw) } catch (e) { }
+        setSync("☁ synchronisé");
+      } catch (e) { fail(e) }
+    }
+    $("#sync").onclick = () => { noSync = false; pw = ""; pull() };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull() });
+    window.addEventListener("online", pull);
     render();
+    pull();
   </script>
 </body>
 
