@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventaire déménagement</title>
+  <style>
+    :root {
+      --bg: #f3f4f0;
+      --card: #fff;
+      --ink: #1c2733;
+      --mute: #6a7783;
+      --line: #d9ddd6;
+      --tape: #f2c230;
+      --blue: #1f4e79;
+      --red: #b3402f
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --bg: #161b21;
+        --card: #1f262e;
+        --ink: #e8ecef;
+        --mute: #8c98a4;
+        --line: #323b45;
+        --tape: #f2c230;
+        --blue: #7fb2e0;
+        --red: #e47a68
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding-bottom: 140px
+    }
+
+    header {
+      padding: 16px 16px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0
+    }
+
+    #count {
+      color: var(--mute);
+      font-size: 14px
+    }
+
+    .rooms {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 16px;
+      scrollbar-width: none
+    }
+
+    .rooms button {
+      flex: none;
+      border: 1.5px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 15px
+    }
+
+    .rooms button.on {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink)
+    }
+
+    .rooms .add {
+      border-style: dashed;
+      color: var(--mute)
+    }
+
+    .opts {
+      display: flex;
+      gap: 8px;
+      padding: 4px 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--mute)
+    }
+
+    select,
+    input {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 8px
+    }
+
+    .seg {
+      display: inline-flex;
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden
+    }
+
+    .seg button {
+      border: 0;
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 12px;
+      font-size: 14px
+    }
+
+    .seg button.on {
+      background: var(--blue);
+      color: var(--bg)
+    }
+
+    #live {
+      margin: 8px 16px;
+      min-height: 22px;
+      color: var(--mute);
+      font-style: italic
+    }
+
+    #list {
+      padding: 0 16px;
+      display: grid;
+      gap: 10px
+    }
+
+    h2 {
+      font-size: 15px;
+      margin: 18px 16px 6px;
+      color: var(--blue)
+    }
+
+    .item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--tape);
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px
+    }
+
+    .item input.n {
+      font-weight: 600;
+      grid-column: 1/2
+    }
+
+    .item .x {
+      grid-column: 2/3;
+      grid-row: 1;
+      border: 0;
+      background: none;
+      color: var(--red);
+      font-size: 22px;
+      padding: 0 8px
+    }
+
+    .row2 {
+      grid-column: 1/3;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .row2 input[type=number] {
+      width: 96px
+    }
+
+    .row2 select {
+      flex: 1;
+      min-width: 120px
+    }
+
+    .tag {
+      border: 1.5px solid var(--line);
+      background: none;
+      color: var(--mute);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px
+    }
+
+    .tag.reel {
+      border-color: var(--blue);
+      color: var(--blue)
+    }
+
+    footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    #mic {
+      flex: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--tape);
+      color: #1c2733;
+      font-size: 30px
+    }
+
+    #mic.rec {
+      background: var(--red);
+      color: #fff;
+      animation: p 1.1s infinite
+    }
+
+    @keyframes p {
+      50% {
+        box-shadow: 0 0 0 12px rgba(179, 64, 47, .2)
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      #mic.rec {
+        animation: none
+      }
+    }
+
+    #txt {
+      flex: 1;
+      min-width: 0
+    }
+
+    .go,
+    .exp {
+      flex: none;
+      border: 0;
+      border-radius: 8px;
+      background: var(--blue);
+      color: var(--bg);
+      padding: 10px 12px;
+      font-size: 14px
+    }
+
+    .exp {
+      background: var(--ink)
+    }
+
+    .empty {
+      margin: 30px 16px;
+      color: var(--mute);
+      text-align: center
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Inventaire déménagement</h1><span id="count"></span>
+  </header>
+  <div class="rooms" id="rooms"></div>
+  <div class="opts">
+    <span>Prix :</span>
+    <span class="seg"><button id="pE" class="on">estimé</button><button id="pR">réel</button></span>
+    <span>Destination :</span><select id="dest"></select>
+  </div>
+  <div id="live"></div>
+  <div id="list"></div>
+  <footer>
+    <button id="mic" aria-label="Dicter">🎤</button>
+    <input id="txt" placeholder="ou tapez : lampe, 25 euros">
+    <button class="go" id="addBtn">Ajouter</button>
+    <button class="exp" id="exp">CSV</button>
+  </footer>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const KEY = "inventaire-demenagement-v1";
+    let S = { rooms: ["Salon", "Cuisine", "Chambre", "Salle de bain", "Bureau", "Entrée", "Cave"], items: [], cur: "Salon", ptype: "estimé", dest: "(identique)" };
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.items) S = d } catch (e) { }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
+    const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    function render() {
+      $("#rooms").innerHTML = S.rooms.map(r => `<button class="${r === S.cur ? 'on' : ''}" data-r="${r}">${r}</button>`).join("") + `<button class="add" id="newRoom">+ pièce</button>`;
+      const opts = ["(identique)", ...S.rooms];
+      $("#dest").innerHTML = opts.map(o => `<option ${o === S.dest ? 'selected' : ''}>${o}</option>`).join("");
+      $("#pE").className = S.ptype === "estimé" ? "on" : ""; $("#pR").className = S.ptype === "réel" ? "on" : "";
+      $("#count").textContent = S.items.length + " objet" + (S.items.length > 1 ? "s" : "");
+      const total = S.items.reduce((a, i) => a + (parseFloat(i.prix) || 0), 0);
+      if (S.items.length) $("#count").textContent += " · " + total.toLocaleString("fr-FR") + " €";
+      let h = "";
+      const rooms = [...new Set([...S.rooms, ...S.items.map(i => i.piece)])];
+      for (const r of rooms) {
+        const its = S.items.filter(i => i.piece === r); if (!its.length) continue;
+        h += `<h2>${r} (${its.length})</h2><div style="padding:0 16px;display:grid;gap:10px">` + its.slice().reverse().map(i => `
+    <div class="item" data-id="${i.id}">
+      <input class="n" value="${i.nom.replace(/"/g, '&quot;')}" data-f="nom">
+      <button class="x" data-del aria-label="Supprimer">×</button>
+      <div class="row2">
+        <input type="number" inputmode="decimal" placeholder="€" value="${i.prix}" data-f="prix">
+        <button class="tag ${i.type === 'réel' ? 'reel' : ''}" data-type>${i.type}</button>
+        <select data-f="dest">${opts.map(o => `<option ${o === i.dest ? 'selected' : ''}>${o}</option>`).join("")}</select>
+      </div>
+    </div>`).join("") + `</div>`;
+      }
+      $("#list").style.padding = "0";
+      $("#list").innerHTML = h || `<p class="empty">Rien pour l'instant. Choisissez une pièce, appuyez sur le micro et dites par exemple : « canapé, 300 euros, destination salon ».</p>`;
+    }
+
+    /* Analyse de la phrase dictée */
+    function parse(t) {
+      let s = t.trim(), prix = "", type = S.ptype, dest = S.dest;
+      if (/\br[ée]el\b|\bacheté\b/i.test(s)) { type = "réel"; s = s.replace(/\br[ée]el(le)?\b/i, "") }
+      if (/\bestim[ée]/i.test(s)) { type = "estimé"; s = s.replace(/\bestim[ée]e?\b/i, "") }
+      let m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:€|euros?)/i) || s.match(/prix\s*(?:de|:)?\s*(\d+(?:[.,]\d+)?)/i);
+      if (m) { prix = m[1].replace(",", "."); s = s.replace(m[0], "").replace(/\bprix\b\s*(de)?/i, "") }
+      m = s.match(/(?:destination|direction|va (?:dans|à|au|en)|ira (?:dans|à|au|en))\s*(?:la |le |l'|les |sa |son )?(.+)$/i);
+      if (m) {
+        const want = norm(m[1]).trim();
+        const hit = S.rooms.find(r => want.includes(norm(r)) || norm(r).includes(want));
+        if (hit) dest = hit; s = s.slice(0, m.index)
+      }
+      const nom = s.replace(/[,;.]+/g, " ").replace(/\s+/g, " ").trim();
+      return { nom: nom.charAt(0).toUpperCase() + nom.slice(1), prix, type, dest };
+    }
+    function addFrom(t) {
+      if (!t.trim()) return;
+      const p = parse(t); if (!p.nom) return;
+      S.items.push({ id: uid(), piece: S.cur, ...p }); save(); render();
+      $("#live").textContent = "Ajouté : " + p.nom;
+    }
+
+    /* Reconnaissance vocale */
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    $("#mic").onclick = () => {
+      if (!SR) { $("#live").textContent = "Dictée non disponible ici : utilisez Chrome (Android) ou Safari (iOS), en HTTPS."; return }
+      if (rec) { rec.stop(); return }
+      rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = false;
+      let final = "";
+      rec.onstart = () => { $("#mic").classList.add("rec"); $("#live").textContent = "Je vous écoute…" };
+      rec.onresult = e => { let tmp = ""; for (const r of e.results) { if (r.isFinal) final += r[0].transcript; else tmp += r[0].transcript } $("#live").textContent = "« " + (final + tmp) + " »" };
+      rec.onerror = e => { $("#live").textContent = e.error === "not-allowed" ? "Micro refusé : autorisez-le dans le navigateur (et utilisez HTTPS)." : "Erreur micro : " + e.error };
+      rec.onend = () => { $("#mic").classList.remove("rec"); const f = final; rec = null; if (f) addFrom(f) };
+      rec.start();
+    };
+    $("#addBtn").onclick = () => { addFrom($("#txt").value); $("#txt").value = "" };
+    $("#txt").onkeydown = e => { if (e.key === "Enter") $("#addBtn").click() };
+
+    /* Interactions */
+    $("#rooms").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.id === "newRoom") { const n = prompt("Nom de la nouvelle pièce ?"); if (n && n.trim() && !S.rooms.includes(n.trim())) { S.rooms.push(n.trim()); S.cur = n.trim() } }
+      else S.cur = b.dataset.r;
+      save(); render();
+    };
+    $("#pE").onclick = () => { S.ptype = "estimé"; save(); render() };
+    $("#pR").onclick = () => { S.ptype = "réel"; save(); render() };
+    $("#dest").onchange = e => { S.dest = e.target.value; save() };
+    $("#list").onclick = e => {
+      const card = e.target.closest(".item"); if (!card) return;
+      const it = S.items.find(i => i.id === card.dataset.id);
+      if (e.target.closest("[data-del]")) { if (confirm("Supprimer « " + it.nom + " » ?")) { S.items = S.items.filter(i => i !== it); save(); render() } }
+      if (e.target.closest("[data-type]")) { it.type = it.type === "réel" ? "estimé" : "réel"; save(); render() }
+    };
+    $("#list").onchange = e => {
+      const f = e.target.dataset.f, card = e.target.closest(".item"); if (!f || !card) return;
+      const it = S.items.find(i => i.id === card.dataset.id); it[f] = e.target.value; save(); render();
+    };
+
+    /* Export CSV (séparateur ; + BOM : s'ouvre directement dans Excel en français) */
+    $("#exp").onclick = () => {
+      if (!S.items.length) { alert("Rien à exporter."); return }
+      const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const rows = [["Pièce", "Objet", "Prix (€)", "Type de prix", "Pièce de destination"]];
+      for (const i of S.items) rows.push([i.piece, i.nom, String(i.prix).replace(".", ","), i.type, i.dest === "(identique)" ? i.piece : i.dest]);
+      const csv = "\ufeff" + rows.map(r => r.map(q).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = "inventaire-" + new Date().toISOString().slice(0, 10) + ".csv";
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    render();
+  </script>
+</body>
+
+</html>
